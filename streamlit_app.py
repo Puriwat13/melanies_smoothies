@@ -3,6 +3,7 @@ import streamlit as st
 from snowflake.snowpark.functions import col
 from cryptography.hazmat.primitives import serialization
 import pandas as pd
+import requests
 
 # ----------------------------------------
 # Snowflake Key-Pair Authentication
@@ -83,14 +84,52 @@ ingredients_list = st.multiselect(
 # Submit Order
 # ----------------------------------------
 
+
+# ----------------------------------------
+# Nutrition Information & Submit Order
+# ----------------------------------------
+
 if ingredients_list:
     ingredients_string = " ".join(ingredients_list)
 
-    time_to_insert = st.button("Submit Order")
+    for fruit_chosen in ingredients_list:
 
-    if time_to_insert:
+        # Find the correct fruit name for API search
+        search_on = pd_df.loc[
+            pd_df["FRUIT_NAME"] == fruit_chosen,
+            "SEARCH_ON"
+        ].iloc[0]
+
+        st.subheader(f"{fruit_chosen} Nutrition Information")
+
+        if pd.isna(search_on) or not str(search_on).strip():
+            st.warning(f"No API search value for {fruit_chosen}.")
+            continue
+
+        try:
+            response = requests.get(
+                f"https://my.smoothiefroot.com/api/fruit/{search_on}",
+                timeout=10
+            )
+
+            response.raise_for_status()
+
+            nutrition_data = response.json()
+
+            if isinstance(nutrition_data, dict) and "error" in nutrition_data:
+                st.warning(f"No nutrition data found for {fruit_chosen}.")
+            else:
+                st.dataframe(nutrition_data, use_container_width=True)
+
+        except requests.RequestException as e:
+            st.warning(f"Unable to retrieve nutrition information for {fruit_chosen}.")
+
+    # Submit Order
+    if st.button("Submit Order"):
+
         if not name_on_order.strip():
             st.warning("Please enter a name on your Smoothie.")
+
         else:
             session.sql(
                 """
@@ -104,7 +143,4 @@ if ingredients_list:
                 ]
             ).collect()
 
-            st.success(
-                "Your Smoothie is ordered!",
-                icon="✅"
-            )
+            st.success("Your Smoothie is ordered!", icon="✅")
