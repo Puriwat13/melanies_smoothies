@@ -7,8 +7,21 @@ from cryptography.hazmat.primitives import serialization
 # Snowflake Key-Pair Authentication
 # ----------------------------------------
 
-private_key_pem = st.secrets["snowflake_auth"]["private_key"]
-private_key_passphrase = st.secrets["snowflake_auth"]["private_key_passphrase"]
+auth = st.secrets["snowflake_auth"]
+
+private_key_pem = (
+    auth.get("private_key") or
+    auth.get("private_key_pem")
+)
+
+private_key_passphrase = (
+    auth.get("private_key_passphrase") or
+    auth.get("private_key_password")
+)
+
+if not private_key_pem or not private_key_passphrase:
+    st.error("Missing Snowflake private key or passphrase in Secrets")
+    st.stop()
 
 # Decrypt PEM private key in memory
 private_key = serialization.load_pem_private_key(
