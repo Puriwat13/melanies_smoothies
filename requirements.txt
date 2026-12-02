@@ -1,6 +1,8 @@
 # requirements.txt
+
 snowflake-snowpark-python
 streamlit[snowflake]
-cryptography
-streamlit
+snowflake-connector-python>=4.4,<5
+pyOpenSSL>=26.0,<27
+cryptography>=46.0.5
 requests
