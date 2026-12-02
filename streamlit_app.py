@@ -2,6 +2,7 @@
 import streamlit as st
 from snowflake.snowpark.functions import col
 from cryptography.hazmat.primitives import serialization
+import pandas as pd
 
 # ----------------------------------------
 # Snowflake Key-Pair Authentication
@@ -63,13 +64,14 @@ st.write(
 # Get fruit options from Snowflake
 my_dataframe = (
     session.table("SMOOTHIES.PUBLIC.FRUIT_OPTIONS")
-    .select(col("FRUIT_NAME"))
+    .select(col("FRUIT_NAME"), col("SEARCH_ON"))
 )
 
-fruit_options = [
-    row["FRUIT_NAME"]
-    for row in my_dataframe.collect()
-]
+# Convert Snowpark DataFrame to Pandas
+pd_df = my_dataframe.to_pandas()
+
+# Get fruit names for Multiselect
+fruit_options = pd_df["FRUIT_NAME"].tolist()
 
 ingredients_list = st.multiselect(
     "Choose up to 5 ingredients:",
